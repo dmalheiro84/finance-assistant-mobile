@@ -63,7 +63,31 @@ export function getMatrizAno(ano: number): MatrizAno {
   return { ano, mesesComDados, rubricas: Array.from(mapa.values()) };
 }
 
-/** Mediana de um conjunto de valores (array vazio → 0). */
+export interface LinhaGrupo {
+  grupo: string;
+  /** Soma das rubricas do grupo, mês a mês. */
+  valores: number[];
+  rubricas: MatrizRubrica[];
+}
+
+/** Agrupa as rubricas por grupo principal, somando os valores mês a mês — para a linha colapsada de cada grupo na Matriz. */
+export function agruparPorGrupo(ma: MatrizAno): LinhaGrupo[] {
+  const mapa = new Map<string, LinhaGrupo>();
+  for (const r of ma.rubricas) {
+    let g = mapa.get(r.grupo);
+    if (!g) {
+      g = { grupo: r.grupo, valores: new Array(12).fill(0), rubricas: [] };
+      mapa.set(r.grupo, g);
+    }
+    g.rubricas.push(r);
+    for (let i = 0; i < 12; i++) g.valores[i] = (g.valores[i] ?? 0) + (r.valores[i] ?? 0);
+  }
+  return Array.from(mapa.values()).sort(
+    (a, b) => b.valores.reduce((s, v) => s + v, 0) - a.valores.reduce((s, v) => s + v, 0),
+  );
+}
+
+
 export function mediana(valores: number[]): number {
   if (valores.length === 0) return 0;
   const ordenado = [...valores].sort((a, b) => a - b);
@@ -144,4 +168,28 @@ export function classificarAnomalias(desvios: DesvioRubrica[], thresholdPct: num
           : ('por_rever' as const),
     }))
     .sort((a, b) => Math.abs(b.desvioPct!) - Math.abs(a.desvioPct!));
+}
+
+/**
+ * Frase que concilia o desvio face à mediana com o homólogo —
+ * output analítico do ecrã Detalhe (§5.5). Desvio alto mas homólogo
+ * dentro do limiar ⇒ sazonalidade, e a frase tem de o dizer.
+ */
+export function fraseConciliacao(
+  desvioPct: number | null,
+  homologoPct: number | null,
+  mesLabel: string,
+  thresholdPct: number,
+): string {
+  if (desvioPct === null) {
+    return 'Sem mediana calculável nesta linha (todos os meses com dados estão a zero).';
+  }
+  const sinal = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`;
+  if (homologoPct === null) {
+    return `${sinal(desvioPct)} face à mediana. Sem dados de ${mesLabel} para comparar.`;
+  }
+  if (Math.abs(homologoPct) <= thresholdPct) {
+    return `${sinal(desvioPct)} face à mediana, mas só ${sinal(homologoPct)} face a ${mesLabel} — parece sazonal, não uma anomalia.`;
+  }
+  return `${sinal(desvioPct)} face à mediana e ${sinal(homologoPct)} face a ${mesLabel} — não é explicado pela sazonalidade.`;
 }

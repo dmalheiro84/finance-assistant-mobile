@@ -198,7 +198,7 @@ export function Resumo() {
                   return (
                     <Card key={`${d.grupo}-${d.rubrica}`} variant="outlined">
                       <CardActionArea
-                        onClick={() => navigate(`/detalhe/${encodeURIComponent(d.rubrica)}/${anoEfetivo}/${d.mes}`)}
+                        onClick={() => navigate(`/detalhe/${encodeURIComponent(d.grupo)}/${anoEfetivo}/${d.mes}`)}
                         sx={{ p: 1.5 }}
                       >
                         <Stack direction="row" justifyContent="space-between" alignItems="flex-start">

@@ -38,7 +38,7 @@ function AppShell() {
 
         <Route path="/kpis" element={<Kpis />} />
         <Route path="/alertas" element={<Alertas />} />
-        <Route path="/detalhe/:rubrica/:ano/:mes" element={<DetalheCelula />} />
+        <Route path="/detalhe/:grupo/:ano/:mes" element={<DetalheCelula />} />
         <Route path="/imovel/:chave" element={<Imovel />} />
         <Route path="/investimentos" element={<InvestimentosDetail />} />
         <Route path="/produto/:nome" element={<Produto />} />
