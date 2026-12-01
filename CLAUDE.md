@@ -52,6 +52,38 @@ A especificação completa está em `docs/especificacao.md`. Em caso de dúvida,
 - **Despesas de capital pontuais excluem-se das "despesas pessoais"** (Análise e FIRE, nunca do Dashboard): confirmado que `PL - Aquisição` é a compra da habitação própria (2016, evento único) — ver `src/data/queries/despesasDeCapital.ts`. Não confundir com `Volvo - Aquisição`, que são as prestações **mensais** do financiamento (`is_fixa=1`, `frequencia='Mensal'`) e continuam a contar como despesa de vida corrente — a exclusão é por categoria específica, nunca por padrão genérico no nome ("Aquisição").
 - **`R.Investimentos`** (juros/dividendos) só conta como rendimento passivo real quando `is_controlo=0`: confirmado que os registos `is_controlo=1` desta categoria são micro-lançamentos (média ~9 €, 184 linhas) muito diferentes dos ~33 registos reais (média ~230 €) — a flag `is_controlo` aplica-se normalmente, sem exceção.
 
+## Regras da v2 (ver `docs/especificacao-v2.md`)
+
+### Navegação
+- Cinco separadores de topo: Resumo, Matriz, Transacções, Património, FIRE. **Zero separadores aninhados** em qualquer ponto da app — o que na v1 era um separador dentro de um módulo passa a ecrã próprio com botão de voltar
+- A tabela do §4 da especificação mapeia cada ecrã da v1 para o seu destino na v2; nenhuma capacidade da v1 pode ficar inacessível
+
+### Semântica da matriz
+- A cor das células mede o desvio face à **mediana da própria linha**, nunca a magnitude do valor. Uma linha estável fica toda branca — é o comportamento desejado
+- Cada rubrica tem a sua própria mediana; não herda a do grupo
+- Três modos: Valores, Variação (mês anterior), Homólogo (mesmo mês do ano anterior)
+- Patamares: ≥ +60 % · +20 a +60 % · −20 a +20 % · −20 a −40 % · ≤ −40 %. Mediana zero ⇒ célula neutra
+
+### Anomalias
+- Anomalia = `|desvio vs mediana| > anomaly_threshold_pct` (lido de `finance_config.json`, hoje 25)
+- Se `|homólogo| ≤ anomaly_threshold_pct`, é **sazonalidade**: vai para "Explicadas", não para "Por rever". Sem esta distinção, Agosto e Setembro alarmam todos os anos pela mesma razão
+
+### TIR
+- XIRR sobre fluxos datados: compras e reforços negativos, resgates e dividendos positivos, valor atual como fluxo final na data de avaliação
+- Newton-Raphson com bisseção de recurso; **não convergindo, mostrar travessão** — nunca um número aproximado sem o assinalar
+- Produtos terminados usam a data do último resgate como fluxo final
+- A TIR difere do retorno simples por design: pesa *quando* cada euro entrou
+
+### Transparência de flags
+- Linhas `is_poupanca` / `is_controlo` **nunca** são escondidas da lista de transacções: aparecem a tracejado, com o motivo escrito da exclusão
+- Esconder sem explicar é o que torna os totais difíceis de confiar
+
+### Yields e FIRE
+- Yield bruta = renda anual ÷ `valor_mercado`; líquida = resultado líquido ÷ `valor_mercado`, com resultado líquido = rendas − (despesas da unidade − acertos)
+- Acertos aparecem como **linha de abatimento com sinal negativo sobre a despesa**, nunca somados às rendas
+- Rendimento passivo do FIRE = resultados **líquidos** das unidades arrendadas + `R.Investimentos` (respeitando a regra do `is_controlo` acima). Nunca rendas brutas
+- Despesa a cobrir no FIRE exclui despesas de capital pontuais, conforme a regra acima
+
 ## Fluxo de trabalho
 
 - Antes de escrever uma query nova ou alterar uma existente: confirmar a fórmula exata na função correspondente de `app/core/db.py` do repo desktop (clone local, só leitura — nunca escrever lá)
