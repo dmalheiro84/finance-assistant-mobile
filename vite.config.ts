@@ -18,8 +18,8 @@ export default defineConfig({
         start_url: '/finance-assistant-mobile/',
         scope: '/finance-assistant-mobile/',
         display: 'standalone',
-        background_color: '#fffbff',
-        theme_color: '#1b6b5a',
+        background_color: '#FAFAF9',
+        theme_color: '#2F4A7A',
         icons: [
           {
             src: 'icons/icon-192.png',
