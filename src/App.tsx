@@ -8,23 +8,40 @@ import { ConfigFileProvider } from './data/ConfigFileContext';
 import { AuthGate } from './auth/AuthGate';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
-import { Dashboard } from './pages/Dashboard';
-import { Analise } from './pages/Analise';
-import { Patrimonio } from './pages/Patrimonio';
-import { Investimentos } from './pages/Investimentos';
+import { Resumo } from './pages/resumo/Resumo';
+import { Matriz } from './pages/matriz/Matriz';
+import { Transacoes } from './pages/transacoes/Transacoes';
+import { PatrimonioTop } from './pages/patrimonio-v2/PatrimonioTop';
 import { Fire } from './pages/Fire';
+import { Kpis } from './pages/kpis/Kpis';
+import { Alertas } from './pages/alertas/Alertas';
+import { DetalheCelula } from './pages/detalhe/DetalheCelula';
+import { Imovel } from './pages/imovel/Imovel';
+import { InvestimentosDetail } from './pages/investimentos-v2/InvestimentosDetail';
+import { Produto } from './pages/produto/Produto';
 import { darkTheme, lightTheme } from './theme/theme';
 
+// v2 — cinco separadores de topo + seis ecrãs de detalhe (especificação
+// v2 §4). Zero separadores aninhados: cada ecrã de detalhe tem o seu
+// próprio endereço e botão de voltar (ver DetailHeader/PlaceholderScreen),
+// nunca um <Tabs> dentro de outro ecrã.
 function AppShell() {
   return (
     <AuthGate>
       <Header />
       <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/analise" element={<Analise />} />
-        <Route path="/patrimonio" element={<Patrimonio />} />
-        <Route path="/investimentos" element={<Investimentos />} />
+        <Route path="/" element={<Resumo />} />
+        <Route path="/matriz" element={<Matriz />} />
+        <Route path="/transacoes" element={<Transacoes />} />
+        <Route path="/patrimonio" element={<PatrimonioTop />} />
         <Route path="/fire" element={<Fire />} />
+
+        <Route path="/kpis" element={<Kpis />} />
+        <Route path="/alertas" element={<Alertas />} />
+        <Route path="/detalhe/:rubrica/:ano/:mes" element={<DetalheCelula />} />
+        <Route path="/imovel/:chave" element={<Imovel />} />
+        <Route path="/investimentos" element={<InvestimentosDetail />} />
+        <Route path="/produto/:nome" element={<Produto />} />
       </Routes>
       <BottomNav />
     </AuthGate>

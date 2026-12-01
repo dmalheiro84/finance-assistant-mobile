@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff,woff2}'],
         // finance.db nunca é servido como asset estático: é descarregado via
         // Microsoft Graph e guardado apenas em IndexedDB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

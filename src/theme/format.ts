@@ -62,3 +62,38 @@ export function formatMonthLabel(year: number, month: number): string {
   ];
   return `${meses[month - 1]}/${String(year).slice(-2)}`;
 }
+
+const MESES_PT_COMPLETOS = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+/** Nome completo do mês (1-12), ex.: "Setembro". */
+export function formatMonthName(month: number): string {
+  return MESES_PT_COMPLETOS[month - 1] ?? '';
+}
+
+/** "Setembro de 2025". */
+export function formatMonthYearFull(month: number, year: number): string {
+  return `${formatMonthName(month)} de ${year}`;
+}
+
+/** Sinal explícito: "+12,3%" ou "-8,0%" (formatPercent não acrescenta "+"). */
+export function formatSignedPercent(value: number): string {
+  return `${value >= 0 ? '+' : ''}${formatPercent(value)}`;
+}
+
+/** Sinal explícito em euros: "+120,00 €" ou "-45,00 €". */
+export function formatSignedCurrency(value: number): string {
+  return `${value >= 0 ? '+' : ''}${formatCurrency(value)}`;
+}
