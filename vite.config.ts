@@ -18,8 +18,8 @@ export default defineConfig({
         start_url: '/finance-assistant-mobile/',
         scope: '/finance-assistant-mobile/',
         display: 'standalone',
-        background_color: '#fffbff',
-        theme_color: '#1b6b5a',
+        background_color: '#FAFAF9',
+        theme_color: '#2F4A7A',
         icons: [
           {
             src: 'icons/icon-192.png',
@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff,woff2}'],
         // finance.db nunca é servido como asset estático: é descarregado via
         // Microsoft Graph e guardado apenas em IndexedDB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

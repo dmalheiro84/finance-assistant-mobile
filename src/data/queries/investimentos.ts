@@ -1,4 +1,5 @@
 import { query } from '../db';
+import type { FluxoDatado } from '../xirr';
 
 // Queries do módulo Investimentos, sobre `invest_history`, `invest_transactions`
 // e `invest_product_types`. Replica app/views/investments.py + as funções
@@ -381,6 +382,30 @@ export function getInvestTransacoes(filtro: InvestTransacaoFiltro = {}): InvestT
     params,
   );
   return rows.map((row) => ({ ...row, valor: row.valor ?? 0 }));
+}
+
+/**
+ * Fluxos de caixa datados de um produto, na convenção da TIR por XIRR
+ * (v2 §5.10 — ver src/data/xirr.ts): compras/reforços negativos,
+ * amortizações/juros positivos. Quando `valorAtual` é dado (produto
+ * ativo), entra como fluxo final positivo em `dataValorAtual` — um
+ * produto terminado (valorAtual null) usa já a sua última
+ * amortização/venda como fluxo final, sem fluxo extra.
+ */
+export function getFluxosXirr(
+  produto: string,
+  valorAtual: number | null,
+  dataValorAtual: string | null,
+): FluxoDatado[] {
+  const transacoes = getInvestTransacoes({ investimento: produto });
+  const fluxos: FluxoDatado[] = transacoes.map((t) => ({
+    data: t.data,
+    valor: t.tipo === 'Aquisição inicial' || t.tipo === 'Reforço' ? -t.valor : t.valor,
+  }));
+  if (valorAtual !== null && valorAtual > 0 && dataValorAtual) {
+    fluxos.push({ data: dataValorAtual, valor: valorAtual });
+  }
+  return fluxos;
 }
 
 /** Anos disponíveis em invest_transactions, do mais recente para o mais antigo. */
