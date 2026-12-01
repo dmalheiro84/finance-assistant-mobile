@@ -285,6 +285,7 @@ export function PorProdutoTab({ resumo }: PorProdutoTabProps) {
                   isPoupanca: false,
                   isControlo: false,
                   isImobiliario: false,
+                  isFixa: null,
                 }}
               />
             ))}

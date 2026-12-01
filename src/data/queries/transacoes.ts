@@ -19,6 +19,8 @@ export interface TransacoesFiltro {
   grupo?: string;
   tipo?: TipoTransacoes;
   pesquisa?: string;
+  /** Também pesquisa no montante (extensão v2 — nunca usada pela réplica original de get_transactions()). */
+  pesquisaValor?: boolean;
   limite?: number;
 }
 
@@ -35,6 +37,8 @@ export interface Transacao {
   isPoupanca: boolean;
   isControlo: boolean;
   isImobiliario: boolean;
+  /** null nos anos legacy (2015–2017), sem classificação fiável fixo/variável. */
+  isFixa: boolean | null;
 }
 
 /**
@@ -67,9 +71,18 @@ export function getTransacoes(filtro: TransacoesFiltro): Transacao[] {
     wherePartes.push('is_controlo = 1');
   }
   if (filtro.pesquisa) {
-    wherePartes.push('(categoria_normalizada LIKE ? OR comentario LIKE ?)');
     const termo = `%${filtro.pesquisa}%`;
-    params.push(termo, termo);
+    if (filtro.pesquisaValor) {
+      // Extensão v2 (Transacções §5.6: "pesquisa por descrição, rubrica e
+      // valor") — só activada por quem pede; os restantes consumidores
+      // (Detalhe da célula, Investimentos) continuam com a réplica exacta
+      // de get_transactions(), sem esta terceira condição.
+      wherePartes.push('(categoria_normalizada LIKE ? OR comentario LIKE ? OR CAST(montante AS TEXT) LIKE ?)');
+      params.push(termo, termo, termo);
+    } else {
+      wherePartes.push('(categoria_normalizada LIKE ? OR comentario LIKE ?)');
+      params.push(termo, termo);
+    }
   }
 
   const limite = filtro.limite ?? 500;
@@ -87,11 +100,12 @@ export function getTransacoes(filtro: TransacoesFiltro): Transacao[] {
     is_poupanca: number;
     is_controlo: number;
     is_imobiliario: number;
+    is_fixa: number | null;
   }>(
     `
     SELECT id, data, categoria_normalizada AS categoria, grupo_principal AS grupo, tipo, montante,
            comentario, modo_normalizado AS modo, categoria_original,
-           is_poupanca, is_controlo, is_imobiliario
+           is_poupanca, is_controlo, is_imobiliario, is_fixa
     FROM transactions
     WHERE ${wherePartes.join(' AND ')}
     ORDER BY data DESC
@@ -113,6 +127,7 @@ export function getTransacoes(filtro: TransacoesFiltro): Transacao[] {
     isPoupanca: row.is_poupanca === 1,
     isControlo: row.is_controlo === 1,
     isImobiliario: row.is_imobiliario === 1,
+    isFixa: row.is_fixa === null ? null : row.is_fixa === 1,
   }));
 }
 

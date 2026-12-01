@@ -121,6 +121,28 @@ export interface DesvioRubrica {
 }
 
 /**
+ * Desvio face à mediana e homólogo de uma rubrica/grupo (já agregados em
+ * memória), para um mês — função pura, sem acesso à base. Partilhada
+ * por getDesviosMes e getAnomaliasAno para não repetir getMatrizAno.
+ */
+function desvioDaLinha(
+  linha: MatrizRubrica,
+  mesesComDados: number,
+  anteriorPorChave: Map<string, MatrizRubrica>,
+  mes: number,
+): DesvioRubrica {
+  const med = mediana(linha.valores.slice(0, mesesComDados));
+  const valor = linha.valores[mes - 1] ?? 0;
+  const desvioPct = desvioMediana(valor, med);
+
+  const linhaAnterior = anteriorPorChave.get(`${linha.grupo}||${linha.rubrica}`);
+  const valorHomologo = linhaAnterior ? linhaAnterior.valores[mes - 1] ?? null : null;
+  const homologoPct = variacaoPct(valor, valorHomologo);
+
+  return { grupo: linha.grupo, rubrica: linha.rubrica, mes, valor, mediana: med, desvioPct, homologoPct, valorHomologo };
+}
+
+/**
  * Desvio face à mediana da própria linha (calculada sobre os meses com
  * dados do ano) e homólogo, para cada rubrica, no mês indicado. Base
  * partilhada pela Matriz (Fase B), Alertas (Fase C) e pelos "três
@@ -130,19 +152,7 @@ export function getDesviosMes(ano: number, mes: number): DesvioRubrica[] {
   const atual = getMatrizAno(ano);
   const anterior = getMatrizAno(ano - 1);
   const anteriorPorChave = new Map(anterior.rubricas.map((r) => [`${r.grupo}||${r.rubrica}`, r]));
-
-  return atual.rubricas.map((r) => {
-    const valoresComDados = r.valores.slice(0, atual.mesesComDados);
-    const med = mediana(valoresComDados);
-    const valor = r.valores[mes - 1] ?? 0;
-    const desvioPct = desvioMediana(valor, med);
-
-    const linhaAnterior = anteriorPorChave.get(`${r.grupo}||${r.rubrica}`);
-    const valorHomologo = linhaAnterior ? linhaAnterior.valores[mes - 1] ?? null : null;
-    const homologoPct = variacaoPct(valor, valorHomologo);
-
-    return { grupo: r.grupo, rubrica: r.rubrica, mes, valor, mediana: med, desvioPct, homologoPct, valorHomologo };
-  });
+  return atual.rubricas.map((r) => desvioDaLinha(r, atual.mesesComDados, anteriorPorChave, mes));
 }
 
 export type ClassificacaoAnomalia = 'por_rever' | 'sazonalidade';
@@ -192,4 +202,23 @@ export function fraseConciliacao(
     return `${sinal(desvioPct)} face à mediana, mas só ${sinal(homologoPct)} face a ${mesLabel} — parece sazonal, não uma anomalia.`;
   }
   return `${sinal(desvioPct)} face à mediana e ${sinal(homologoPct)} face a ${mesLabel} — não é explicado pela sazonalidade.`;
+}
+
+/**
+ * Anomalias de todos os meses com dados do ano (não só o mais recente)
+ * — usado no ecrã Alertas (§5.3), que é uma auditoria do ano inteiro,
+ * não só do estado actual. Busca a base uma única vez.
+ */
+export function getAnomaliasAno(ano: number, thresholdPct: number): Anomalia[] {
+  const atual = getMatrizAno(ano);
+  const anterior = getMatrizAno(ano - 1);
+  const anteriorPorChave = new Map(anterior.rubricas.map((r) => [`${r.grupo}||${r.rubrica}`, r]));
+
+  const desvios: DesvioRubrica[] = [];
+  for (let mes = 1; mes <= atual.mesesComDados; mes++) {
+    for (const r of atual.rubricas) {
+      desvios.push(desvioDaLinha(r, atual.mesesComDados, anteriorPorChave, mes));
+    }
+  }
+  return classificarAnomalias(desvios, thresholdPct);
 }

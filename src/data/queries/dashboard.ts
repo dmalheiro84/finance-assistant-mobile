@@ -710,6 +710,56 @@ export function getAdvancedKpis(ano: number): AdvancedKpis {
   };
 }
 
+export interface DespesaMensalGrupo {
+  grupo: string;
+  /** 12 posições, índice 0 = Janeiro; zero nos meses sem despesa desse grupo (dado real, não ausência). */
+  valores: number[];
+}
+
+export interface DespesasMensalPorGrupo {
+  /** Último mês do ano com alguma despesa (de qualquer grupo) — mesma regra de getMatrizAno. */
+  mesesComDados: number;
+  grupos: DespesaMensalGrupo[];
+}
+
+/**
+ * Despesas por grupo × mês do ano indicado, na mesma base de
+ * get_budgets_vs_actual (exclui poupança/controlo, inclui imobiliário —
+ * sem equivalente directo no desktop, que só mostra o total anual).
+ * Usado nos Alertas (§5.3): como os orçamentos estão a zero por omissão
+ * em finance_config.json, oferece a mediana de cada grupo (ver
+ * mediana() em matriz.ts) como referência entretanto.
+ */
+export function getDespesasMensalPorGrupo(ano: number): DespesasMensalPorGrupo {
+  const rows = query<{ grupo_principal: string | null; mes: number; total: number | null }>(
+    `
+    SELECT grupo_principal, mes, SUM(montante) AS total
+    FROM transactions
+    WHERE ano = ? AND tipo = 'Despesa' AND is_poupanca = 0 AND is_controlo = 0
+    GROUP BY grupo_principal, mes
+    `,
+    [ano],
+  );
+
+  let mesesComDados = 0;
+  const mapa = new Map<string, number[]>();
+  for (const row of rows) {
+    if (!row.grupo_principal) continue;
+    mesesComDados = Math.max(mesesComDados, row.mes);
+    let valores = mapa.get(row.grupo_principal);
+    if (!valores) {
+      valores = new Array(12).fill(0);
+      mapa.set(row.grupo_principal, valores);
+    }
+    valores[row.mes - 1] = row.total ?? 0;
+  }
+
+  return {
+    mesesComDados,
+    grupos: Array.from(mapa.entries()).map(([grupo, valores]) => ({ grupo, valores })),
+  };
+}
+
 export interface FixedVsVariableKpi {
   fixas: number;
   variaveis: number;

@@ -114,6 +114,7 @@ export function InvestTransacoesTab({ produtosDisponiveis, anosDisponiveis }: In
                     isPoupanca: false,
                     isControlo: false,
                     isImobiliario: false,
+                    isFixa: null,
                   }}
                 />
               ))}
