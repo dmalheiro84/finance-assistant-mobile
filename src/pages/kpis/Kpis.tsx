@@ -148,6 +148,31 @@ export function Kpis() {
               />
             </Stack>
 
+            <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap mb={3}>
+              <KpiCard
+                label="Rácio habitação"
+                value={formatPercent(dados.atual.racioHabitacao)}
+                color={dados.atual.racioHabitacao > 30 ? 'error.main' : 'success.main'}
+                tooltip="Custos de habitação própria ÷ Receitas operacionais × 100. Referência saudável: < 30%."
+              />
+              <KpiCard
+                label="Inflação pessoal"
+                value={dados.atual.inflacaoPessoal !== null ? formatPercent(dados.atual.inflacaoPessoal) : '—'}
+                color={
+                  dados.atual.inflacaoPessoal === null
+                    ? 'text.disabled'
+                    : dados.atual.inflacaoPessoal > 0
+                      ? 'error.main'
+                      : 'success.main'
+                }
+                tooltip={
+                  dados.atual.inflacaoPessoal === null
+                    ? 'Sem ano anterior para comparar.'
+                    : `Variação das despesas correntes vs ano anterior (${dados.atual.inflacaoModo === 'ytd' ? 'comparação homóloga' : 'ano completo'}).`
+                }
+              />
+            </Stack>
+
             <Typography variant="h6" component="h3" gutterBottom>
               Fixo vs. variável
             </Typography>
