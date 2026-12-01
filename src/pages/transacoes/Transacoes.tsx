@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useLocation } from 'react-router-dom';
 import {
   getGruposTransacoes,
   getTransacoes,
@@ -72,6 +73,12 @@ function ChipMenu({
  * extensão v2 sobre a réplica exacta de get_transactions()).
  */
 export function Transacoes() {
+  // Chega-se aqui a partir do Imóvel ou do Produto com uma pesquisa
+  // pré-preenchida ("Ligação para as movimentações da unidade/produto",
+  // §5.8/§5.10) — nunca um filtro silencioso, só preenche a pesquisa.
+  const location = useLocation();
+  const pesquisaInicial = (location.state as { pesquisa?: string } | null)?.pesquisa ?? '';
+
   const anosDisponiveis = useMemo(() => {
     try {
       return getAvailableYears();
@@ -85,8 +92,8 @@ export function Transacoes() {
   const [tipo, setTipo] = useState<TipoTransacoes>('Todos');
   const [grupo, setGrupo] = useState('Todos');
   const [incluirNeutros, setIncluirNeutros] = useState(true);
-  const [pesquisaInput, setPesquisaInput] = useState('');
-  const [pesquisa, setPesquisa] = useState('');
+  const [pesquisaInput, setPesquisaInput] = useState(pesquisaInicial);
+  const [pesquisa, setPesquisa] = useState(pesquisaInicial);
   const [ordenacao, setOrdenacao] = useState<Ordenacao>('data');
   const [visiveis, setVisiveis] = useState(PAGINA);
 

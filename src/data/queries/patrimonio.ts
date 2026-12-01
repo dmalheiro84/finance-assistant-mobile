@@ -277,6 +277,34 @@ export function getPropertyPnl(imoveisConfig: PropertyConfig[], anos?: number[])
     .sort((a, b) => a.imovel.localeCompare(b.imovel));
 }
 
+export interface RendaMensalRow {
+  mes: number;
+  total: number;
+}
+
+/**
+ * Renda mensal recebida (bruta, sem abater acertos) de um imóvel
+ * arrendado num ano — v2 §5.8 ("renda mensal recebida em barras, com
+ * meses vagos visíveis"). Sem equivalente directo no desktop (que só
+ * agrega por ano em get_rental_income); zero nos meses sem renda é dado
+ * real (mês vago), não ausência de dados.
+ */
+export function getRendaMensalImovel(imovelChave: string, ano: number): RendaMensalRow[] {
+  const rows = query<{ mes: number; total: number | null }>(
+    `
+    SELECT mes, SUM(montante) AS total
+    FROM transactions
+    WHERE ano = ? AND tipo = 'Receita' AND is_controlo = 0
+      AND categoria_normalizada LIKE 'R.Renda%' AND categoria_normalizada LIKE ?
+      AND categoria_normalizada NOT LIKE '%Acertos%'
+    GROUP BY mes
+    `,
+    [ano, `%${imovelChave}%`],
+  );
+  const porMes = new Map(rows.map((row) => [row.mes, row.total ?? 0]));
+  return Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, total: porMes.get(i + 1) ?? 0 }));
+}
+
 export interface PropertyCostRow {
   ano: number;
   imovel: string;
